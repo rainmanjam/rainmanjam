@@ -28,6 +28,7 @@ for key, p in paths.items():
 INK, PAPER, BG, MUTED = "#0b0b0b", "#f4f2ea", "#0b0b0b", "#8d8b84"
 LIME, PINK, LILAC, ORANGE, BLUE = "#d4ff3f", "#ff4fb4", "#c9b3ff", "#ff6a1a", "#2f3bff"
 HEAT = ["#16241a", "#1f5a2c", "#2c8a3d", "#3fbf52", "#5cf070"]
+HEAT_PEAK = ["#27472f", "#3fbf52", "#5cf070", "#8dffa0", "#e0ffe5"]
 
 
 def width(text, font, size, ls=0):
@@ -62,6 +63,7 @@ def G(delay, *parts, cls="t"):
     return f'<g class="{cls}" style="animation-delay:{delay:.2f}s">' + "".join(parts) + "</g>"
 
 
+WAVES = "".join("@keyframes wave%d{0%%,24%%,100%%{fill:%s}12%%{fill:%s}}" % (n, HEAT[n], HEAT_PEAK[n]) for n in range(5))
 weeks = stats.get("weeks") or []
 months = stats.get("months") or []
 langs = stats["languages"]
@@ -71,17 +73,20 @@ CSS = """
 .t{transform-box:fill-box;transform-origin:center;animation:pop .7s cubic-bezier(.2,.9,.2,1) both}
 .bar{transform-box:fill-box;transform-origin:left;animation:grow 1.1s cubic-bezier(.2,.9,.2,1) both}
 .m{transform-box:fill-box;transform-origin:bottom;animation:rise .7s cubic-bezier(.2,.9,.2,1) both}
-.w{animation:fade .5s both}
+.c{transform-box:fill-box;transform-origin:center;animation:cell .5s cubic-bezier(.2,.9,.2,1) both,wave0 5s ease-in-out infinite}
+.l1{animation-name:cell,wave1}
+.l2{animation-name:cell,wave2}
+.l3{animation-name:cell,wave3}
+.l4{animation-name:cell,wave4}
 .star{transform-box:fill-box;transform-origin:center;animation:twinkle 3.2s ease-in-out infinite}
-.hot{animation:glow 2.8s ease-in-out infinite}
 @keyframes pop{from{opacity:0;transform:translateY(22px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-@keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes twinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.72) rotate(45deg)}}
-@keyframes glow{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes cell{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+{WAVES}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-"""
+""".replace("{WAVES}", WAVES)
 
 label = (f"{NAME}, {HANDLE}. Past year on GitHub: {stats['contributions']:,} contributions, "
          f"longest streak {stats['streak']} days, {stats['stars']:,} stars. "
@@ -155,18 +160,16 @@ for (name, pct), col in zip(langs, colors):
     x += 28 + width(text, "mono", 21) + 34
 o.append(G(0.58, *parts))
 
-# contribution grid
+# contribution grid: cells pop in along the diagonal, then a bright wave sweeps left to right forever
 if weeks:
     y = 820
     step = 1120 / len(weeks)
     cell = step - 4
     for i, week in enumerate(weeks):
-        cells = ""
         for j, level in enumerate(week):
-            hot = ' class="hot" style="animation-delay:%.1fs"' % ((i * 7 + j * 3) % 28 / 10) if level == 4 else ""
-            cells += (f'<rect{hot} x="{40 + i * step:.1f}" y="{y + j * step:.1f}" width="{cell:.1f}" '
-                      f'height="{cell:.1f}" rx="4" fill="{HEAT[level]}"/>')
-        o.append(G(0.9 + i * 0.02, cells, cls="w"))
+            o.append(f'<rect class="c l{level}" style="animation-delay:{0.9 + (i + j) * 0.02:.2f}s,{2.6 + i * 0.06 + j * 0.04:.2f}s" '
+                     f'x="{40 + i * step:.1f}" y="{y + j * step:.1f}" width="{cell:.1f}" height="{cell:.1f}" '
+                     f'rx="4" fill="{HEAT[level]}"/>')
 
 # footer
 o.append(T("updated daily from the GitHub API", 42, H - 34, 16, "mono", MUTED))
