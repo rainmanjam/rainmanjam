@@ -1,0 +1,50 @@
+name: Update profile card
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/card.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-card
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install tools and fonts
+        run: |
+          pip install fonttools==4.55.3 brotli==1.1.0
+          mkdir -p "$RUNNER_TEMP/fonts" && cd "$RUNNER_TEMP/fonts"
+          npm pack --silent @fontsource/unbounded@5.3.1 @fontsource/jetbrains-mono@5.3.1
+          for f in *.tgz; do tar -xzf "$f" --strip-components=2 package/files; done
+      - name: Fetch stats
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/fetch_stats.py "${{ github.repository_owner }}" data/stats.json
+      - name: Build card
+        run: |
+          F="$RUNNER_TEMP/fonts"
+          python scripts/build_card.py data/stats.json \
+            "$F/unbounded-latin-900-normal.woff2" "$F/unbounded-latin-700-normal.woff2" \
+            "$F/jetbrains-mono-latin-500-normal.woff2" "$F/jetbrains-mono-latin-700-normal.woff2" \
+            assets/card.svg
+      - name: Commit if changed
+        run: |
+          git add data/stats.json assets/card.svg
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update profile card"
+          git push
