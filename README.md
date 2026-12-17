@@ -4,7 +4,7 @@
 
 ## DevOps and Automation Engineer
 
-Hello, I'm Shannon Atkinson, a Staff Software Engineer/DevOps Engineer at Realtor.com with over 15 years in software quality engineering and test automation development. I'm passionate about modern programming languages, design patterns, and scalable architectures, and I thrive in fast-paced, collaborative environments.
+Hello, I'm Shannon Atkinson, a Staff Software Engineer/DevOps Engineer at Panasonic Aero with over 15 years in software quality engineering and test automation development. I'm passionate about modern programming languages, design patterns, and scalable architectures, and I thrive in fast-paced, collaborative environments.
 
 From Nike to Realtor.com, I've held diverse roles, leading testing and validation design, risk assessments, test guidance, and developing internal software solutions for product confidence and quality.
 
